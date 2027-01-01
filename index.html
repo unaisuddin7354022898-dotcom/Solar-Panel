@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunrise city solar guide</title>
+<meta name="claude:search" content="An animated website about solar panels: how they work, where they are used and how they affect daily life. A city of buildings runs through day and night with a time slider, and a calculator estimates rooftop solar savings in rupees.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--night:#0b1740;--panel:#1747a6;--sun:#ffb81f;--flame:#ff6b35;--leaf:#12805c;--paper:#f4f8ff;--ink:#0e1a36;--mute:#4d5b7c;--d:'Unbounded',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 'Figtree',system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:var(--d);line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(1.6rem,4.5vw,2.6rem);margin-bottom:12px}
+.wrap{max-width:1080px;margin:auto;padding:72px 20px}
+.lead{max-width:60ch;color:var(--mute);margin-bottom:32px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}#intro{display:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#intro{position:fixed;inset:0;z-index:50;overflow:hidden;cursor:pointer}
+#intro .door{position:absolute;top:0;bottom:0;width:50.5%;background:#060d26;transition:transform 1s cubic-bezier(.7,0,.2,1)}
+#intro .l{left:0}#intro .r{right:0}
+#fx{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}
+#intro .txt{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#fff;padding:0 16px;transition:opacity .4s}
+#intro .txt b{display:block;font:800 clamp(1.8rem,7vw,4rem)/1.15 var(--d)}
+#intro .txt b span{display:inline-block;white-space:pre;animation:letter .6s both}
+#intro .txt em{display:block;font-style:normal;color:var(--sun);margin:8px 0 18px;animation:letter .6s 1.9s both}
+@keyframes letter{from{opacity:0;transform:translateY(30px) rotate(8deg)}}
+#intro.open .l{transform:translateX(-100%)}#intro.open .r{transform:translateX(100%)}
+#intro.open #fx,#intro.open .txt{opacity:0}
+#intro.open{pointer-events:none}
+#intro[hidden]{display:none}
+#bar{position:fixed;top:0;left:0;height:4px;width:100%;background:linear-gradient(90deg,var(--sun),var(--flame));transform-origin:left;transform:scaleX(0);z-index:40}
+</style>
+<div id="intro"><div class="door l"></div><div class="door r"></div><canvas id="fx" aria-hidden="true"></canvas>
+<div class="txt"><b id="word"></b><em>Clean power from your own rooftop<br><small>Created by Unais Labs</small></em><button id="enter">Enter the city</button></div></div>
+<div id="bar" aria-hidden="true"></div>
+<style>
+#ticker{background:var(--sun);overflow:hidden;white-space:nowrap;font-weight:700;display:flex}
+#ticker a{display:flex;color:var(--ink);text-decoration:none;animation:slide 30s linear infinite}
+#ticker a:hover{animation-play-state:paused}
+#ticker span{padding:8px 28px}#ticker span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--flame);margin-right:10px;animation:blink 1s infinite alternate}
+@keyframes slide{to{transform:translateX(-50%)}}
+#news .grid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.news{background:#fff;border-radius:16px;padding:20px;border-left:6px solid var(--flame)}
+.news[hidden]{display:none}.news small{color:var(--mute)}.news h3{font-size:1.05rem;margin:6px 0}.news a{color:var(--panel);font-weight:700}
+#filter{display:flex;gap:8px;margin-bottom:18px}#filter button{background:#dfe8fb}#filter button[aria-pressed=true]{background:var(--ink);color:#fff}
+.use,.fx,.news{transition:transform .2s,box-shadow .2s;will-change:transform}
+.fx:hover,.news:hover{box-shadow:0 14px 30px #1747a633}
+#spark{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+h2::after{content:'';display:block;width:72px;height:6px;border-radius:9px;margin-top:10px;background:linear-gradient(90deg,var(--sun),var(--flame),var(--sun));background-size:200% 100%;animation:shine 2s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+</style>
+<canvas id="spark" aria-hidden="true"></canvas>
+
+
+<style>
+nav{position:relative;z-index:5;background:var(--night);display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;padding:16px 20px}
+nav a{color:#fff;text-decoration:none;font-weight:700;text-shadow:0 1px 6px #0009}
+nav a:hover,nav a:focus-visible{color:var(--sun)}
+header{position:relative;color:#fff;background:var(--night);text-align:center}
+#sky{position:relative;padding-top:32px;transition:background .3s linear}
+header h1{font-size:clamp(2rem,7vw,4.6rem);font-weight:800;padding:0 20px;text-shadow:0 3px 20px #0007;position:relative;z-index:2}
+header p{position:relative;z-index:2;max-width:52ch;margin:12px auto 0;padding:0 20px;text-shadow:0 1px 8px #000a}
+#city{display:block;width:100%;height:clamp(300px,48vw,520px)}
+#dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;max-width:1000px;margin:auto;padding:18px 20px 30px;text-align:left}
+#dash div{border-top:3px solid var(--sun);padding-top:6px}
+#dash strong{display:block;font:500 1.35rem var(--d);font-variant-numeric:tabular-nums}
+#ctl{grid-column:1/-1}
+#clock{display:block;font:800 clamp(2.4rem,9vw,3.6rem) var(--d);color:var(--sun);font-variant-numeric:tabular-nums}
+#mm{animation:zero 1s steps(1) infinite}@keyframes zero{50%{opacity:.15}}
+#hour{width:100%;accent-color:var(--sun)}
+#wx{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
+#wx button{background:#22336b;color:#fff}#wx button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#tip{grid-column:1/-1;color:#ffd76a}
+#city g[tabindex]{cursor:pointer}
+button{font:700 1rem 'Figtree',sans-serif;background:var(--sun);color:var(--ink);border:0;border-radius:99px;padding:8px 20px;cursor:pointer}
+:focus-visible{outline:3px solid var(--flame);outline-offset:3px}
+</style>
+<nav><a href="#news">News</a><a href="#how">How it works</a><a href="#uses">Uses</a><a href="#life">Our life</a><a href="#calc">Savings calculator</a><a href="#home">Build your home</a><a href="#quiz">Quiz</a><a href="#" id="replay">Replay intro</a></nav>
+<div id="ticker"><a href="#news" aria-label="Go to solar news"><span>A record year for India</span><span>75 lakh homes on rooftop solar</span><span>32,507 homes in one day</span><span>China adds 142 GW</span><span>Germany awards new solar farms</span><span>Bigger solar plant in Kyrgyzstan</span><span aria-hidden="true" style="display:contents"><span>A record year for India</span><span>75 lakh homes on rooftop solar</span><span>32,507 homes in one day</span><span>China adds 142 GW</span><span>Germany awards new solar farms</span><span>Bigger solar plant in Kyrgyzstan</span></span></a></div>
+<header>
+<div id="sky" style="background:linear-gradient(#1f6fd0,#a9dcff)">
+<h1>One sun.<br>A whole city.</h1>
+<p>Solar panels turn daylight into electricity. Drag the clock below and watch the buildings live through a day.</p>
+<svg id="city" viewBox="0 0 1000 480" preserveAspectRatio="xMidYMax slice" role="group" aria-label="City with solar panels on the rooftops under a moving sun"></svg>
+</div>
+<div id="dash">
+<div id="ctl"><label for="hour">Time of day<b id="clock"><span id="hh">12</span>:<span id="mm">00</span></b></label><input type="range" id="hour" min="0" max="23" step="1" value="12"><button id="play">Pause day</button>
+<span role="group" aria-label="Weather" id="wx"><button data-w="1" aria-pressed="true">Sunny</button><button data-w="0.45" aria-pressed="false">Cloudy</button><button data-w="0.2" aria-pressed="false">Rainy</button></span></div>
+<p id="tip" aria-live="polite">Tap any building to see what solar does there.</p>
+<div>Panel output<strong id="out">100%</strong></div>
+<div>Battery charge<strong id="bat">70%</strong></div>
+<div>Buildings run on<strong id="src">Sunlight</strong></div>
+</div>
+</header>
+
+<style>
+#flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;counter-reset:s}
+#flow div{background:#fff;border-radius:16px;padding:20px;border-bottom:6px solid var(--panel);position:relative;overflow:hidden}
+#flow div::before{counter-increment:s;content:counter(s);font:800 2.4rem var(--d);color:var(--sun)}
+#flow h3{font-size:1.05rem;margin:4px 0 6px}
+#flow div::after{content:'';position:absolute;bottom:0;left:-40%;width:40%;height:4px;background:var(--sun);animation:run 5s linear infinite;animation-delay:inherit}
+#flow div:nth-child(2)::after{animation-delay:1s}#flow div:nth-child(3)::after{animation-delay:2s}#flow div:nth-child(4)::after{animation-delay:3s}
+@keyframes run{0%{left:-40%}25%,100%{left:100%}}
+</style>
+<section class="wrap" id="news">
+<h2>Solar news</h2>
+<p class="lead">Edition of 1 January 2027. These stories were picked by hand and do not refresh on their own.</p>
+<div id="filter" role="group" aria-label="Filter news"><button data-f="All" aria-pressed="true">All</button><button data-f="India" aria-pressed="false">India</button><button data-f="World" aria-pressed="false">World</button></div>
+<div class="grid">
+<article class="news" data-r="India"><small>India · 30 Dec 2026</small><h3>A record year for India</h3><p>44.7 GW of solar was added from January to November, already more than in all of 2025.</p><a href="https://cleantechnica.com/2026/12/30/indias-solar-additions-rise-28-to-record-as-adani-leads-battery-buildout/">Read at CleanTechnica</a></article>
+<article class="news" data-r="India"><small>India · Late Dec 2026</small><h3>75 lakh homes on rooftop solar</h3><p>PM Surya Ghar had reached 75.13 lakh households and about 22 GW by 22 December.</p><a href="https://www.yahoo.com/news/world/articles/india-add-battery-storage-rooftop-043620235.html">Read at Yahoo News</a></article>
+<article class="news" data-r="India"><small>India · Late Dec 2026</small><h3>32,507 homes in one day</h3><p>17 December was the busiest day yet for the rooftop scheme.</p><a href="https://news.metal.com/newscontent/7IB662JXOYACRWWNPFZFMVA3NXMC7ZQBYW5YE6I-smm-pv-flash-indias-pm-surya-ghar-rooftop-solar-scheme-reaches-754-million-homes-sets-single-day-record-of-32507">Read at SMM</a></article>
+<article class="news" data-r="World"><small>World · 25 Dec 2026</small><h3>China adds 142 GW</h3><p>That is the solar capacity installed from January to November 2026.</p><a href="https://taiyangnews.info/markets/north-america-solar-pv-news-snippets-december-25-2026">Read at TaiyangNews</a></article>
+<article class="news" data-r="World"><small>World · 23 Dec 2026</small><h3>Germany awards new solar farms</h3><p>Its latest ground-mounted tender awarded 2.231 GW and drew more bids than it could take.</p><a href="https://www.pv-tech.org/category/news/">Read at PV Tech</a></article>
+<article class="news" data-r="World"><small>World · Dec 2026</small><h3>Bigger solar plant in Kyrgyzstan</h3><p>A 200 MW second phase takes the Bishkek Solar plant to 300 MW.</p><a href="https://list.solar/news/page/2/">Read at List.solar</a></article>
+</div>
+</section>
+
+<section class="wrap" id="how">
+<h2>From sunlight to your switch</h2>
+<p class="lead">A panel is made of silicon cells. When light hits them, it frees electrons, and moving electrons are electric current. This is called the photovoltaic effect.</p>
+<div id="flow">
+<div><h3>Sunlight arrives</h3><p>Particles of light, called photons, strike the panel. Panels still work under cloud, but produce less.</p></div>
+<div><h3>Cells make current</h3><p>The silicon cells produce direct current (DC).</p></div>
+<div><h3>Inverter converts</h3><p>It changes DC into the alternating current (AC) that fans, fridges and TVs use.</p></div>
+<div><h3>Use, store or share</h3><p>Power runs your home, charges a battery, or flows to the grid for credit under net metering.</p></div>
+</div>
+</section>
+
+<style>
+#uses{background:var(--night);color:#fff}
+#uses .lead{color:#c4d2f5}
+.use{background:#16276080;border:1px solid #3d57a5;border-radius:16px;padding:20px;transition:transform .25s,border-color .25s}
+.use:hover{transform:translateY(-8px);border-color:var(--sun)}
+.use svg{width:100%;height:90px;fill:none;stroke:#cfe0ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.use .a{stroke:var(--sun)}
+.use h3{font-size:1.05rem;margin:10px 0 4px}
+.spin{animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+.blink{animation:blink 1.6s ease-in-out infinite alternate}
+.dash{stroke-dasharray:6 8;animation:dash 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes blink{from{opacity:.15}}@keyframes dash{to{stroke-dashoffset:-14}}
+</style>
+<section id="uses"><div class="wrap">
+<h2>Where solar goes to work</h2>
+<p class="lead">The same technology powers a village lamp and a space station.</p>
+<div class="grid">
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><path d="M50 82V45L100 12l50 33v37z"/><path class="a" d="M108 22l34 23"/><rect class="a blink" x="88" y="52" width="24" height="30"/></svg><h3>Homes</h3><p>Lights, fans, fridge and water heating from your own roof, with lower bills.</p></div>
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><path d="M30 82V36h140v46M20 82h160"/><path class="a" d="M40 30h30M85 30h30M130 30h30"/><path class="blink" d="M50 52h15M92 52h15M135 52h15M50 68h15M135 68h15"/></svg><h3>Schools and offices</h3><p>They work mostly in daytime, exactly when panels produce the most.</p></div>
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><path class="a" d="M25 55l20-30h45L70 55zM55 55v27"/><path d="M110 82V45h35v15"/><path class="dash" d="M145 60q25 0 25 22"/><path d="M12 82h176"/></svg><h3>Farms</h3><p>Solar pumps water the fields without diesel or night-time power cuts.</p></div>
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><path d="M55 82V18h90v64M40 82h120"/><path class="a blink" d="M100 30v28M86 44h28"/></svg><h3>Hospitals</h3><p>With batteries, vaccine fridges and equipment keep running in an outage.</p></div>
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><path d="M70 82V22h45M30 82h140"/><path class="a" d="M55 14l30-8"/><circle class="a blink" cx="118" cy="28" r="7"/><path class="blink a" d="M108 42l-10 20M118 44v22M128 42l10 20"/></svg><h3>Street lights</h3><p>Each pole charges by day and glows by night, with no cables to lay.</p></div>
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><path d="M40 68h-8V50l18-4 16-18h45l22 18 18 5v17h-10M68 68h52"/><circle cx="54" cy="70" r="10"/><circle cx="134" cy="70" r="10"/><path class="a dash" d="M180 10q-5 40-30 38"/></svg><h3>Electric vehicles</h3><p>Charge a scooter or car with sunshine instead of buying petrol.</p></div>
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><rect x="86" y="30" width="28" height="30"/><path class="a" d="M25 32h48v26H25zM127 32h48v26h-48zM49 32v26M151 32v26M73 45h13M114 45h13"/><path class="blink" d="M100 30V14"/><circle class="blink" cx="100" cy="10" r="4"/></svg><h3>Space</h3><p>Satellites and the International Space Station rely on solar arrays.</p></div>
+<div class="use"><svg viewBox="0 0 200 90" aria-hidden="true"><circle class="a" cx="100" cy="45" r="16"/><g class="spin"><path class="a" d="M100 8v12M100 70v12M63 45h12M125 45h12M74 19l8 8M118 63l8 8M126 19l-8 8M82 63l-8 8"/></g></svg><h3>Gadgets and remote areas</h3><p>Calculators, lanterns and villages far from power lines.</p></div>
+</div></div></section>
+
+<style>
+.fx{background:#fff;border-radius:16px;padding:22px;border-top:6px solid var(--leaf)}
+.fx h3{font-size:1.05rem;margin-bottom:8px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin:48px 0}
+#stats strong{display:block;font:800 clamp(2.4rem,7vw,3.6rem) var(--d);color:var(--panel)}
+#stats small{color:var(--mute)}
+.limits{border-left:6px solid var(--flame);padding-left:18px}
+.limits li{margin:8px 0 0 18px}
+</style>
+<section class="wrap" id="life">
+<h2>How solar changes everyday life</h2>
+<p class="lead">It reaches your wallet, your lungs and your evening study hours.</p>
+<div class="grid">
+<div class="fx"><h3>Money</h3><p>You pay once for the system, then sunlight is free. Panels commonly last 25 years or more.</p></div>
+<div class="fx"><h3>Health</h3><p>Panels burn nothing while working, so they add no smoke or soot to the air we breathe.</p></div>
+<div class="fx"><h3>Climate</h3><p>Each solar unit that replaces coal power avoids carbon dioxide emissions.</p></div>
+<div class="fx"><h3>Learning and safety</h3><p>Reliable light helps children study and makes streets safer after dark.</p></div>
+<div class="fx"><h3>Jobs</h3><p>Installing, cleaning and repairing panels creates local skilled work.</p></div>
+<div class="fx"><h3>Independence</h3><p>Homes and countries depend less on imported fuel and its price swings.</p></div>
+</div>
+<div id="stats">
+<div><strong data-n="10" data-s="%">10%</strong>of the world's electricity came from solar in the first half of 2026. <small><a href="https://ember-energy.org/latest-insights/batteries-have-unlocked-the-era-of-anytime-solar/">Ember</a></small></div>
+<div><strong data-n="22" data-s="%">22%</strong>came from wind and solar together in April 2026, passing gas for the first month ever. <small><a href="https://ember-energy.org/latest-updates/for-the-first-time-wind-and-solar-generated-more-electricity-than-gas-worldwide-in-april-2026/">Ember</a></small></div>
+<div><strong data-n="75" data-s=" lakh+">75 lakh+</strong>Indian households had rooftop solar under PM Surya Ghar by late December 2026. <small><a href="https://www.yahoo.com/news/world/articles/india-add-battery-storage-rooftop-043620235.html">Yahoo News</a></small></div>
+</div>
+<div class="limits"><h3>The honest limits</h3><ul>
+<li>No sunlight means no generation, so you need the grid or a battery at night.</li>
+<li>The upfront cost is high, and batteries add to it.</li>
+<li>Dust, bird droppings and shade cut output, so panels need cleaning.</li>
+<li>Old panels must be collected and recycled properly.</li>
+</ul></div>
+</section>
+
+<style>
+#calc{background:linear-gradient(135deg,#ffcf4d,#ff9a45)}
+#calc .lead{color:var(--ink)}
+#form{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));background:#fff;border-radius:20px;padding:24px}
+#form input{display:block;width:100%;font:inherit;padding:10px;border:2px solid #b9c6e4;border-radius:10px}
+#res{grid-column:1/-1;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+#fig{background:#fff;border-radius:20px;padding:20px;margin-top:18px}#fig svg{width:100%;height:auto;margin-top:8px}#chart text{font-size:12px;fill:var(--mute)}#total{font-weight:700}
+#res strong{display:block;font:500 1.35rem var(--d);color:var(--panel)}
+.note{font-size:.85rem;margin-top:14px;max-width:75ch}
+footer{background:var(--night);color:#c4d2f5;text-align:center;padding:36px 20px}
+</style>
+<section id="calc"><div class="wrap">
+<h2>What could your roof save?</h2>
+<p class="lead">Enter your monthly electricity bill for a rough estimate.</p>
+<div id="form">
+<label for="bill">Monthly bill (₹)<input id="bill" type="number" min="0" value="2000"></label>
+<label for="rate">Price per unit (₹)<input id="rate" type="number" min="1" step="0.5" value="8"></label>
+<div id="res" aria-live="polite">
+<div>System size<strong id="r1"></strong></div><div>Cost after subsidy<strong id="r2"></strong></div><div>Saving per year<strong id="r3"></strong></div><div>Pays back in<strong id="r4"></strong></div><div>CO₂ avoided per year<strong id="r5"></strong></div>
+</div>
+</div>
+<figure id="fig"><figcaption>Money in your pocket over 25 years, after paying for the system</figcaption><svg id="chart" viewBox="0 0 600 220" role="img" aria-label="Bar chart of net savings for each year"></svg><p id="total"></p></figure>
+<p class="note">Estimate only. The chart assumes output falls 0.5% a year and the unit price stays the same, and it leaves out repairs and inverter replacement. Assumes 1 kW makes about 120 units a month, costs about ₹60,000 to install, and each unit avoids about 0.7 kg of CO₂. Central home subsidy assumed: ₹30,000 per kW for the first 2 kW, ₹18,000 for the third, capped at ₹78,000. Check current terms and get quotes from registered installers.</p>
+</div></section>
+<style>
+#home{background:var(--night);color:#fff}#home .lead{color:#c4d2f5}
+#build{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px}
+#roof{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:#8a4b32;padding:12px;border-radius:14px;margin:10px 0}
+#roof button{aspect-ratio:3/4;border-radius:5px;background:#ffffff22;border:2px dashed #ffffff77;padding:0;color:#fff}
+#roof button[aria-pressed=true]{border:2px solid #bcd6ff;background:linear-gradient(90deg,transparent 48%,#bcd6ff 48% 52%,transparent 52%),linear-gradient(transparent 48%,#bcd6ff 48% 52%,transparent 52%),#1d63d8}
+#apps{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#apps button{background:#22336b;color:#fff}#apps button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#meter{height:20px;border-radius:99px;background:#ffffff22;overflow:hidden;margin:20px 0 8px}
+#meter i{display:block;height:100%;width:0;background:var(--sun);transition:width .5s}
+#verdict{font:500 1.15rem var(--d)}
+#quiz .box{background:#fff;border-radius:20px;padding:24px;max-width:640px}
+#opts{display:grid;gap:10px;margin:16px 0}
+#opts button{text-align:left;border-radius:12px;background:#e7eefc}
+#opts button.ok{background:#12805c;color:#fff}#opts button.no{background:#b3261e;color:#fff}
+#opts button:disabled{cursor:default}
+</style>
+<section id="home"><div class="wrap">
+<h2>Build your solar home</h2>
+<p class="lead">Tap the roof to place 400 W panels, then switch on what you use. Try to cover the whole day's need.</p>
+<div id="build">
+<div><h3>Your roof</h3><div id="roof"></div><button id="clear">Remove all panels</button></div>
+<div><h3>Your appliances</h3><div id="apps"></div>
+<div id="meter"><i></i></div><p id="verdict" aria-live="polite"></p><p id="sums"></p>
+<p class="note">Rough typical values for a sunny day. Each kW is taken to make 4 units a day.</p></div>
+</div></div></section>
+<section class="wrap" id="quiz">
+<h2>Are you a solar expert?</h2>
+<p class="lead">Five quick questions.</p>
+<div class="box"><h3 id="q"></h3><div id="opts"></div><p id="why" aria-live="polite"></p><button id="next" hidden>Next question</button></div>
+</section>
+<footer><strong style="display:block;color:#fff">Created by Unais Labs</strong>Turn your face to the sun. <a href="#" style="color:var(--sun)">Back to top</a></footer>
+
+<style>
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+section[id]{scroll-margin-top:8px}
+@media (max-width:700px){
+ nav{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:4px 12px;gap:4px;scrollbar-width:none}
+ nav::-webkit-scrollbar{display:none}
+ nav a{flex:none;white-space:nowrap;padding:10px;font-size:.95rem}
+ .wrap{padding:48px 16px}
+ #sky{padding-top:20px}
+ #city{height:270px}
+ #dash{padding:14px 16px 24px;grid-template-columns:repeat(3,1fr);gap:8px;font-size:.9rem}
+ #dash strong{font-size:1rem}
+ #wx{display:flex;margin:10px 0 0}#wx button{flex:1}
+ #play{width:100%}
+ #uses .grid{grid-template-columns:1fr 1fr;gap:10px}
+ .use{padding:12px;font-size:.92rem}.use svg{height:60px}.use h3{font-size:.9rem;overflow-wrap:anywhere}
+ #form,#fig,#quiz .box{padding:16px}
+ #chart text{font-size:21px}
+ #res{grid-template-columns:1fr 1fr}
+ #build{grid-template-columns:1fr}#roof{gap:4px;padding:8px}
+}
+@media (max-width:360px){#uses .grid{grid-template-columns:1fr}#dash{grid-template-columns:1fr}}
+@media (pointer:coarse){button{min-height:44px}#hour{height:44px}#roof button{min-height:0}#spark{display:none}footer a,.news a{display:inline-block;padding:10px 0}}
+</style>
+<script>
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',city=$('city');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function el(t,a,p=city){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+const stars=el('g',{fill:'#fff'});for(let i=0;i<70;i++)el('circle',{cx:(i*137)%1000,cy:(i*71)%230,r:i%3?1:1.8},stars);
+const sun=el('g',{});el('circle',{r:58,fill:'#ffd45a',opacity:.25},sun);el('circle',{r:32,fill:'#ffc21f'},sun);
+const moon=el('circle',{r:22,fill:'#e8eeff'});
+const clouds=el('g',{fill:'#fff',opacity:.75});
+[[100,90,34],[520,55,27],[830,130,22]].forEach(([x,y,s],i)=>{const g=el('g',{},clouds);[[0,0,1],[s,-s*.4,1.2],[s*2,0,.9]].forEach(([a,b,k])=>el('ellipse',{cx:x+a,cy:y+b,rx:s*k*1.2,ry:s*k*.7},g));if(!calm)el('animateTransform',{attributeName:'transform',type:'translate',values:'-60 0;90 0;-60 0',dur:40+i*15+'s',repeatCount:'indefinite'},g)});
+const wins=[],beams=[],movers=[];
+const info=['Home: rooftop panels run lights, fans and the fridge.','School: classrooms use power in daytime, when panels make it.','Shop: solar cuts the daily cost of lights and cooling.','Hospital: batteries keep vital equipment on during cuts.','Apartments: residents can share power for lifts and water pumps.','Office tower: daytime air conditioning can draw on the roof.','Library: quiet study light from stored sunshine.','Data room: computers need steady power from panels, battery and grid.','Charging hub: electric scooters fill up on sunlight.'];
+let wx=1,night=0;
+[[10,90,190],[112,110,270],[235,85,150],[335,120,320],[468,100,210],[582,130,290],[727,90,170],[830,105,250],[945,70,160]].forEach(([x,w,h],i)=>{
+ const g=el('g',{}),top=450-h,box=el('g',{tabindex:0,role:'button','aria-label':info[i]},g);
+ const say=()=>$('tip').textContent=info[i];box.onclick=say;box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();say()}};
+ el('rect',{x,y:top,width:w,height:h,fill:['#25386f','#1b2c5e','#30447f'][i%3]},box);
+ for(let y=top+16;y<425;y+=28)for(let c=x+12;c<x+w-18;c+=24)wins.push(el('rect',{x:c,y,width:12,height:15,rx:1},box));
+ for(let px=x+6;px+30<x+w;px+=34){el('path',{d:`M${px} ${top-4}l8-18h26l-8 18z`,fill:'#1d63d8',stroke:'#bcd6ff','stroke-width':1.5},g);el('path',{d:`M${px+4} ${top-13}h26M${px+13} ${top-4}l8-18`,stroke:'#bcd6ff','stroke-width':.8},g)}
+ beams.push(el('path',{stroke:'#ffd45a','stroke-width':2,'stroke-dasharray':'4 12',fill:'none','data-x':x+w/2,'data-y':top-18},g));
+ if(!calm)movers.push(g);
+});
+beams.forEach(b=>{if(!calm)el('animate',{attributeName:'stroke-dashoffset',from:16,to:0,dur:'.8s',repeatCount:'indefinite'},b)});
+el('rect',{x:0,y:450,width:1000,height:30,fill:'#12805c'});
+for(let i=0;i<14;i++){const x=55+i*74;el('rect',{x:x-2,y:438,width:4,height:14,fill:'#5b3a1e'});el('circle',{cx:x,cy:432,r:11,fill:'#1fa06f'})}
+const rain=el('g',{stroke:'#cfe0ff','stroke-width':1.5,opacity:.7});
+for(let i=0,N=innerWidth<700?45:90;i<N;i++){const x=(i*113)%1000,y=(i*59)%440,l=el('line',{x1:x,y1:y,x2:x-5,y2:y+16},rain);if(!calm)el('animateTransform',{attributeName:'transform',type:'translate',values:'8 -40;-8 40',dur:(.45+i%4*.08)+'s',repeatCount:'indefinite'},l)}
+const mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t))+')';
+function draw(h){
+ const d=(h-6)/12,up=d>0&&d<1,s=up?Math.sin(Math.PI*d):0,light=Math.min(1,s*1.8),dusk=up?Math.max(0,1-s*2.2):0;
+ let top=mix([8,16,48],[31,111,208],light),low=mix([30,40,90],[169,220,255],light);
+ if(dusk)low=mix([169,220,255].map((v,i)=>v*light+[30,40,90][i]*(1-light)),[255,140,80],dusk);
+ const grey=(1-wx)*.8;
+ $('sky').style.background=`linear-gradient(rgba(85,97,120,${grey*light}),rgba(120,130,150,${grey*light})),linear-gradient(${top},${low})`;
+ rain.style.display=wx<.3?'':'none';
+ const sx=70+860*d,sy=400-330*s;
+ sun.setAttribute('transform',`translate(${sx} ${sy})`);sun.style.display=up?'':'none';sun.setAttribute('opacity',wx===1?1:wx*.9);
+ const n=((h+6)%24)/12;moon.setAttribute('cx',70+860*n);moon.setAttribute('cy',400-320*Math.sin(Math.PI*n));moon.style.display=up?'none':'';
+ stars.setAttribute('opacity',1-light);clouds.setAttribute('opacity',wx<1?.95:.15+.6*light);
+ wins.forEach((w,i)=>w.setAttribute('fill',s<.35&&(i*7)%10<(h>=23||h<5?2:7)?'#ffd76a':'#7f9bd6'));
+ beams.forEach(b=>{b.setAttribute('d',`M${sx} ${sy}L${b.dataset.x} ${b.dataset.y}`);b.setAttribute('opacity',s*.55*wx*wx)});
+ // simple illustrative battery: charges 7am-4pm, drains overnight
+ const full=25+70*wx,bat=h>=7&&h<16?25+(h-7)/9*(full-25):h>=16?full-(h-16)/15*(full-25):full-(h+8)/15*(full-25);
+ $('hh').textContent=String(h).padStart(2,'0');
+ $('out').textContent=Math.round(s*wx*100)+'%';$('bat').textContent=Math.round(bat)+'%';
+ $('src').textContent=s*wx>.35?'Sunlight':s>0?'Sun, battery and grid':'Stored power and grid';
+}
+let playing=!calm,last=0,wait=0,onScreen=true;
+new IntersectionObserver(([e])=>{onScreen=e.isIntersecting;onScreen?city.unpauseAnimations():city.pauseAnimations()}).observe(city);
+const label=()=>$('play').textContent=playing?'Pause day':'Play day';
+$('hour').oninput=e=>{playing=false;label();draw(+e.target.value)};
+$('play').onclick=()=>{playing=!playing;label()};
+function tick(t){if(playing&&onScreen&&last&&t>4000){wait+=t-last;if(wait>=1000){wait=0;const h=(+$('hour').value+1)%24;$('hour').value=h;draw(h)}}last=t;requestAnimationFrame(tick)}
+label();draw(12);requestAnimationFrame(tick);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);if(calm)return;const n=+e.target.dataset.n,s=e.target.dataset.s;let t0;requestAnimationFrame(function f(t){t0??=t;const p=Math.min(1,(t-t0)/1400);e.target.textContent=Math.round(n*p)+s;if(p<1)requestAnimationFrame(f)})}),{threshold:.6});
+document.querySelectorAll('[data-n]').forEach(e=>io.observe(e));
+const rs=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+function calc(){
+ const bill=+$('bill').value,rate=+$('rate').value;
+ if(!(bill>0&&rate>0)){['r1','r2','r3','r4','r5'].forEach(i=>$(i).textContent='–');$('chart').textContent='';$('total').textContent='Enter a bill and price above zero to see the chart.';return}
+ const kw=Math.min(10,Math.max(1,Math.ceil(bill/rate/120*2)/2)),units=Math.min(kw*120,bill/rate)*12;
+ const sub=Math.min(78000,Math.min(kw,2)*30000+Math.max(0,Math.min(kw,3)-2)*18000),cost=kw*60000-sub,save=units*rate;
+ $('r1').textContent=kw+' kW';$('r2').textContent=rs(cost);$('r3').textContent=rs(save);
+ $('r4').textContent=(cost/save).toFixed(1)+' years';$('r5').textContent=Math.round(units*.7).toLocaleString('en-IN')+' kg';
+ chart(cost,save);
+}
+function chart(cost,save){
+ const c=$('chart');c.textContent='';let net=-cost;const v=[];
+ for(let y=0;y<25;y++){net+=save*(1-.005*y);v.push(net)}
+ const hi=Math.max(0,...v),lo=Math.min(0,...v),Y=n=>20+(hi-n)/(hi-lo)*170;
+ v.forEach((n,i)=>{const r=el('rect',{x:10+i*23.4,y:Math.min(Y(n),Y(0)),width:18,height:Math.max(1,Math.abs(Y(n)-Y(0))),rx:3,fill:n<0?'#ff6b35':'#12805c'},c);el('title',{},r).textContent=`Year ${i+1}: ${n<0?'-':''}${rs(Math.abs(n))}`});
+ el('line',{x1:5,x2:595,y1:Y(0),y2:Y(0),stroke:'#0e1a36'},c);
+ [1,5,10,15,20,25].forEach(y=>el('text',{x:y===1?5:y===25?595:19+(y-1)*23.4,y:212,'text-anchor':y===1?'start':y===25?'end':'middle'},c).textContent='Yr '+y);
+ $('total').textContent=`After 25 years: ${net<0?'-':''}${rs(Math.abs(net))} net.`;
+}
+$('bill').oninput=$('rate').oninput=calc;calc();
+
+// home builder
+const APPS=[['4 LED bulbs',.2,1],['3 ceiling fans',1.8,1],['Fridge',1.2,1],['TV',.4,0],['Laptop',.3,0],['Washing machine',.5,0],['Water pump',.75,0],['Air conditioner',8,0],['Electric scooter',2.5,0]];
+const panels=Array.from({length:24},(_,i)=>i<5),used=APPS.map(a=>!!a[2]);
+function toggle(parent,label,text,on,flip){const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',on());b.onclick=()=>{flip();b.setAttribute('aria-pressed',on());home()};$(parent).appendChild(b)}
+function home(){
+ const n=panels.filter(Boolean).length,make=n*.4*4,need=APPS.reduce((t,a,i)=>t+(used[i]?a[1]:0),0),p=need?Math.min(100,make/need*100):0;
+ $('meter').firstElementChild.style.width=p+'%';
+ $('verdict').textContent=!need?'Switch on an appliance to begin.':make>=need?'Your roof covers it all.':Math.floor(p)+'% covered. Add more panels.';
+ $('sums').textContent=`${n} panels (${(n*.4).toFixed(1)} kW) make ${make.toFixed(1)} units a day. You use ${need.toFixed(1)} units.`;
+}
+function build(){
+ $('roof').textContent='';$('apps').textContent='';
+ panels.forEach((_,i)=>toggle('roof','Panel space '+(i+1),'',()=>panels[i],()=>panels[i]=!panels[i]));
+ APPS.forEach((a,i)=>toggle('apps',a[0],a[0],()=>used[i],()=>used[i]=!used[i]));
+ home();
+}
+$('clear').onclick=()=>{panels.fill(false);build()};
+// quiz
+const Q=[['What do solar panels turn into electricity?',['Heat from the ground','Light from the Sun','Moving air'],1,'Photovoltaic cells work on light.'],
+['What does an inverter do?',['Changes DC into AC','Stores power overnight','Cleans the panels'],0,'Home appliances mostly run on AC.'],
+['What happens on a cloudy day?',['Panels stop completely','Panels make less power','Panels make more power'],1,'Diffused light still produces some power.'],
+['Which keeps panels working well?',['Painting them','Shading them','Cleaning off dust'],2,'Dust and shade both cut output.'],
+['What lets you send extra power to the grid?',['Net metering','A bigger fan','A fuse box'],0,'Net metering credits the units you export.']];
+let qi=0,score=0,done=false;
+function ask(){
+ done=false;$('why').textContent='';$('next').hidden=true;$('opts').textContent='';
+ const[q,o,a,w]=Q[qi];$('q').textContent=`${qi+1}. ${q}`;
+ o.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{
+  [...$('opts').children].forEach((c,k)=>{c.disabled=true;if(k===a)c.className='ok'});
+  if(i===a){score++;$('why').textContent='Correct. '+w}else{b.className='no';$('why').textContent='Not quite. '+w}
+  $('next').hidden=false;$('next').textContent=qi<4?'Next question':'See my score'};$('opts').appendChild(b)});
+}
+$('next').onclick=()=>{
+ if(done){qi=0;score=0;ask();return}
+ if(qi<4){qi++;ask();return}
+ done=true;$('q').textContent=`You scored ${score} out of 5`;$('opts').textContent='';$('why').textContent=score>3?'Solar expert!':'Scroll up for a refresher, then try again.';$('next').textContent='Play again';
+};
+ask();
+// weather
+$('wx').onclick=e=>{const b=e.target.closest('button');if(!b)return;wx=+b.dataset.w;[...$('wx').children].forEach(c=>c.setAttribute('aria-pressed',c===b));draw(+$('hour').value)};
+// progress bar
+addEventListener('scroll',()=>{const m=document.documentElement.scrollHeight-innerHeight;$('bar').style.transform=`scaleX(${m>0?scrollY/m:0})`},{passive:true});
+// opening
+const intro=$('intro'),fx=$('fx'),cx=fx.getContext('2d');let raf,timers=[],start;
+[...'One Sun. Endless Power.'.split(' ')].forEach((w,k,all)=>{const line=document.createElement('span');[...w].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch;sp.style.animationDelay=(.9+k*.2+i*.05)+'s';line.appendChild(sp)});$('word').append(line,k<all.length-1?' ':'')});
+function paint(t){
+ start??=t;const s=(t-start)/1000,W=innerWidth,H=innerHeight,x=W/2,y=H*.34,R=Math.min(W,H)*.13,grow=1-Math.pow(1-Math.min(1,s/1.6),3);
+ if(fx.width!==W||fx.height!==H){fx.width=W;fx.height=H}else cx.clearRect(0,0,W,H);
+ for(let i=0,N=W<700?110:220;i<N;i++){const a=i*2.4,d=(1-grow)*(200+(i*37)%600)+R*(1.2+((i*17)%100)/40+(s*.25+i*.013)%1);cx.fillStyle=i%3?'#ffd45a':'#fff';cx.globalAlpha=.3+(i%7)/10;cx.fillRect(x+Math.cos(a+s*.2)*d,y+Math.sin(a+s*.2)*d,2.5,2.5)}
+ cx.globalAlpha=1;cx.save();cx.translate(x,y);cx.rotate(s*.25);cx.fillStyle='#ffb81f22';
+ for(let i=0;i<14;i++){cx.rotate(Math.PI/7);cx.beginPath();cx.moveTo(0,0);cx.lineTo(R*5*grow,-R*.35);cx.lineTo(R*5*grow,R*.35);cx.fill()}
+ cx.restore();
+ const g=cx.createRadialGradient(x,y,0,x,y,R*2*grow+1);g.addColorStop(0,'#fff8d6');g.addColorStop(.45,'#ffb81f');g.addColorStop(1,'#ff6b3500');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R*2*grow+1,0,7);cx.fill();
+ raf=requestAnimationFrame(paint);
+}
+function rise(){movers.forEach((g,i)=>{g.animate?.([{transform:'translateY(340px)'},{transform:'none'}],{duration:900,delay:200+i*90,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'})})}
+function enter(){
+ if(intro.classList.contains('open'))return;
+ timers.forEach(clearTimeout);intro.classList.add('open');rise();
+ timers=[setTimeout(()=>{intro.hidden=true;cancelAnimationFrame(raf)},1100)];
+}
+function play(){
+ timers.forEach(clearTimeout);cancelAnimationFrame(raf);start=undefined;
+ intro.hidden=false;intro.classList.remove('open');
+ const w=$('word');w.replaceWith(w.cloneNode(true));
+ raf=requestAnimationFrame(paint);timers=[setTimeout(enter,4800)];
+}
+intro.onclick=enter;addEventListener('keydown',e=>{if(e.key==='Escape')enter()});
+$('replay').onclick=e=>{e.preventDefault();scrollTo({top:0,behavior:'instant'});if(!calm)play()};
+// news filter
+$('filter').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;[...$('filter').children].forEach(c=>c.setAttribute('aria-pressed',c===b));document.querySelectorAll('.news').forEach(n=>n.hidden=f!=='All'&&n.dataset.r!==f)};
+if(!calm){
+ const fine=matchMedia('(pointer:fine)').matches;
+ // birds and cars in the city
+ const move=(g,from,to,dur)=>el('animateTransform',{attributeName:'transform',type:'translate',from,to,dur,repeatCount:'indefinite'},g);
+ [[90,0],[120,.8],[105,1.7]].forEach(([y,d])=>{const g=el('g',{}),p=el('path',{d:`M0 ${y}q8 -8 16 0q8 -8 16 0`,fill:'none',stroke:'#0e1a36','stroke-width':2.5},g);el('animate',{attributeName:'d',values:`M0 ${y}q8 -8 16 0q8 -8 16 0;M0 ${y}q8 5 16 0q8 5 16 0;M0 ${y}q8 -8 16 0q8 -8 16 0`,dur:'.7s',repeatCount:'indefinite'},p);move(g,`${-60-d*40} 0`,`${1060-d*40} 0`,'18s')});
+ [['#ff6b35','-80 0','1080 0','9s'],['#ffb81f','1080 0','-80 0','13s']].forEach(([c,a,b,t])=>{const g=el('g',{});el('rect',{x:0,y:458,width:44,height:12,rx:5,fill:c},g);el('rect',{x:10,y:450,width:22,height:10,rx:4,fill:c},g);[10,34].forEach(x=>el('circle',{cx:x,cy:471,r:5,fill:'#0e1a36'},g));move(g,a,b,t)});
+ // sparks follow the pointer
+ const sc=$('spark'),x=sc.getContext('2d');let dots=[],on=false;
+ const size=()=>{sc.width=innerWidth;sc.height=innerHeight};size();addEventListener('resize',size);
+ function fly(){x.clearRect(0,0,sc.width,sc.height);dots=dots.filter(d=>d.a>0);dots.forEach(d=>{d.x+=d.vx;d.y+=d.vy+=.08;d.a-=.03;x.globalAlpha=Math.max(0,d.a);x.fillStyle=d.c;x.beginPath();x.arc(d.x,d.y,3,0,7);x.fill()});on=dots.length>0;if(on)requestAnimationFrame(fly)}
+ if(fine)addEventListener('pointermove',e=>{if(dots.length>80)return;dots.push({x:e.clientX,y:e.clientY,vx:Math.random()*2-1,vy:-Math.random()*2,a:1,c:Math.random()<.5?'#ffb81f':'#ff6b35'});if(!on){on=true;requestAnimationFrame(fly)}});
+ // 3D tilt on cards
+ document.querySelectorAll('.use,.fx,.news').forEach(c=>{c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(600px) rotateX(${-py*10}deg) rotateY(${px*10}deg) translateY(-6px)`});c.addEventListener('pointerleave',()=>c.style.transform='')});
+ // slide in on scroll (content is never hidden)
+ const seen=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;seen.unobserve(e.target);e.target.animate([{translate:'0 50px',scale:'.94'},{translate:'0 0',scale:'1'}],{duration:700,easing:'cubic-bezier(.2,.9,.3,1.3)'})}),{threshold:.15});
+ document.querySelectorAll('.use,.fx,.news,#flow div,#stats div').forEach(c=>seen.observe(c));
+}
+// keep choices across page updates
+const restore=d=>{
+ if(d?.b!=null){$('bill').value=d.b;$('rate').value=d.r;calc()}
+ d?.p?.forEach((v,i)=>panels[i]=v);d?.u?.forEach((v,i)=>used[i]=v);build();
+ if(calm||d?.seen)intro.hidden=true;else play();
+};
+window.claude?.hot?.snapshot?.(()=>({b:$('bill').value,r:$('rate').value,p:panels,u:used,seen:true}));
+window.claude?.hot?.ready?window.claude.hot.ready(restore):restore(window.claude?.hot?.data);
+</script>
+</body>
+</html>
